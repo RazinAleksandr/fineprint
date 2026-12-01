@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime/debug"
 	"strings"
 
 	"github.com/RazinAleksandr/fineprint/internal/scan"
@@ -50,7 +51,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		case "--strip", "-strip":
 			strip = true
 		case "--version", "-version":
-			fmt.Fprintln(stdout, "fineprint", version)
+			fmt.Fprintln(stdout, "fineprint", buildVersion())
 			return 0
 		case "-h", "--help", "-help":
 			fmt.Fprint(stdout, usage)
@@ -234,4 +235,16 @@ func repoSpec(s string) (string, bool) {
 		return "", false
 	}
 	return m[1], true
+}
+
+// buildVersion prefers the release ldflag and falls back to the module
+// version recorded by "go install".
+func buildVersion() string {
+	if version != "dev" {
+		return version
+	}
+	if bi, ok := debug.ReadBuildInfo(); ok && bi.Main.Version != "" && bi.Main.Version != "(devel)" {
+		return bi.Main.Version
+	}
+	return version
 }

@@ -19,5 +19,16 @@ for target in darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64; d
     fi
     rm -rf "dist/$name"
 done
-(cd dist && shasum -a 256 fineprint_* > checksums.txt)
+# The skill as one zip, with binaries inside, for upload to Claude or ChatGPT.
+skill=dist/skill/fineprint
+mkdir -p "$skill/bin"
+cp -R skills/fineprint/. "$skill/"
+for target in darwin/arm64 darwin/amd64 linux/amd64 linux/arm64; do
+    os="${target%/*}" arch="${target#*/}"
+    CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath \
+        -ldflags "-s -w -X main.version=$version" -o "$skill/bin/fineprint_${os}_${arch}" .
+done
+(cd dist/skill && zip -qr ../fineprint-skill.zip fineprint)
+rm -rf dist/skill
+(cd dist && shasum -a 256 fineprint_* fineprint-skill.zip > checksums.txt)
 ls -l dist

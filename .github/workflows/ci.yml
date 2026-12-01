@@ -18,4 +18,4 @@ jobs:
       - run: go test ./...
       # Scan this repository with itself. testdata/ holds the fixtures with
       # hidden text on purpose, so the paths are listed and it is left out.
-      - run: go run . README.md README.ru.md README.zh-CN.md docs .github action.yml
+      - run: go run . README.md README.ru.md README.zh-CN.md docs skills .github action.yml
