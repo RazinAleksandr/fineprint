@@ -1,0 +1,42 @@
+name: fineprint
+description: Show the text in a repository that a coding agent reads and people do not see.
+branding:
+  icon: eye
+  color: gray-dark
+inputs:
+  path:
+    description: Files or directories to scan, separated by spaces.
+    default: "."
+  version:
+    description: Release tag to download, for example v0.1.0, or "latest".
+    default: latest
+  args:
+    description: Extra flags, for example --all or --json.
+    default: ""
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        FP_PATH: ${{ inputs.path }}
+        FP_VERSION: ${{ inputs.version }}
+        FP_ARGS: ${{ inputs.args }}
+      run: |
+        set -euo pipefail
+        case "$RUNNER_OS-$RUNNER_ARCH" in
+          Linux-X64)   asset=fineprint_linux_amd64.tar.gz ;;
+          Linux-ARM64) asset=fineprint_linux_arm64.tar.gz ;;
+          macOS-X64)   asset=fineprint_darwin_amd64.tar.gz ;;
+          macOS-ARM64) asset=fineprint_darwin_arm64.tar.gz ;;
+          *) echo "fineprint: no binary for $RUNNER_OS-$RUNNER_ARCH" >&2; exit 2 ;;
+        esac
+        base=https://github.com/RazinAleksandr/fineprint/releases
+        if [ "$FP_VERSION" = latest ]; then base="$base/latest/download"; else base="$base/download/$FP_VERSION"; fi
+        dir="$RUNNER_TEMP/fineprint"
+        mkdir -p "$dir"
+        curl -fsSL -o "$dir/$asset" "$base/$asset"
+        curl -fsSL -o "$dir/checksums.txt" "$base/checksums.txt"
+        (cd "$dir" && grep " $asset\$" checksums.txt | shasum -a 256 -c -)
+        tar -xzf "$dir/$asset" -C "$dir"
+        # shellcheck disable=SC2086
+        "$dir/fineprint" $FP_ARGS $FP_PATH
